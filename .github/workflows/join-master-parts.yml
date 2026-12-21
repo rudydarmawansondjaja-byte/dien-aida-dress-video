@@ -1,0 +1,35 @@
+name: join-master-parts
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble master video from parts
+        run: |
+          set -e
+          ls -l parts
+          cat parts/dien-aida-dress-tiktok.mp4.part00 parts/dien-aida-dress-tiktok.mp4.part01 parts/dien-aida-dress-tiktok.mp4.part02 parts/dien-aida-dress-tiktok.mp4.part03 > dien-aida-dress-tiktok.mp4
+          ls -l dien-aida-dress-tiktok.mp4
+          sha256sum dien-aida-dress-tiktok.mp4
+      - name: Commit master
+        run: |
+          git config user.name "dien-aida-dress-video"
+          git config user.email "rudydas74@gmail.com"
+          git add dien-aida-dress-tiktok.mp4
+          git commit -m "Reassemble master video (25.5 MB) from split parts"
+          git push origin HEAD:main
+      - name: Remove split parts after successful reassembly
+        run: |
+          git rm -r parts
+          git commit -m "Remove split parts after successful reassembly"
+          git push origin HEAD:main
+      - name: Publish download assets on release v1.0
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v1.0 --clobber dien-aida-dress-tiktok.mp4 dien-aida-dress-chat-1080p.mp4
